@@ -289,7 +289,7 @@ if __name__ == "__main__":
         try:
             f()
             print(f"ok    {n}")
-        except Exception as e:          # report every failure, then exit non-zero
+        except Exception as e:  # noqa: BLE001 - standalone runner: every failure is printed, then it exits non-zero
             failed += 1
             print(f"FAIL  {n}: {type(e).__name__}: {e}")
     for branch in hol.BRANCHES:

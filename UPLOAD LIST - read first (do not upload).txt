@@ -1,0 +1,40 @@
+Sky Taqwim: files for the GitHub repository geradsmith81-dev/sky-taqwim (update of 2 December 2026)
+
+This folder is an upload set, not a program to run. Upload its contents to the repository through GitHub's
+web page, keeping the folder paths:
+  1. On github.com open geradsmith81-dev/sky-taqwim and choose 'Add file' > 'Upload files'.
+  2. Drag in everything in this folder EXCEPT this list and the .streamlit folder (GitHub's web upload skips
+     folders whose names start with a dot). Drag the 'sharedcore' folder in as a whole folder.
+  3. Commit the changes in one commit, so that the app never runs with only part of the update.
+  4. On share.streamlit.io open the app and choose 'Manage app' > 'Reboot app'.
+
+Files that replace the repository's copies:
+  - app.py
+  - calendars.py
+  - device.py
+  - extra_calendars.py
+  - ornaments.py
+  - pages.py
+  - prayer_times.py
+  - qibla_live.py
+  - sighting_calendar.py
+  - sky_engine.py
+  - tests/test_content.py
+  - ummalqura_calendar.py
+  - unified_hijri_calendar.py
+
+New files:
+  - sharedcore/ (the shared library, 15 files, version 1.0.0; PINNED.txt records its checksum)
+
+Streamlit settings (config.toml): no change is needed in this update. The file .streamlit/config.toml in this
+folder is the same text as 'config.toml for GitHub (paste).txt'. If the repository has no .streamlit/config.toml
+yet, create it on github.com with 'Add file' > 'Create new file', type the name .streamlit/config.toml and paste
+the text of that file. Do not add server.address to the hosted copy.
+
+Notes:
+  - The hosted copy keeps its own app.py without the desktop-only lines (password page and Quit button), because
+    the repository has no desktop.py. Compared with the repository's app.py it adds the browser time-zone check, the
+    warning shown when the astronomy file cannot be downloaded, and removes an unused import.
+  - calendars.py now builds the .ics export with sharedcore.ics and device.py is a wrapper around
+    sharedcore.device, so the 'sharedcore' folder must be uploaded in the same commit.
+  - requirements.txt, README.md, .devcontainer and the config paste file in the repository are left unchanged.

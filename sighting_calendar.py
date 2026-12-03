@@ -26,7 +26,7 @@ from functools import lru_cache
 import crescent_data as cdat
 import sky_engine as se
 from crescent_data import MECCA_FILE, build_mecca_table  # noqa: F401  (re-exported)
-from hijri_core import MONTHS, HMonth, LunarCalendar
+from hijri_core import HMonth, LunarCalendar
 
 CRITERIA = {
     "yallop_A": "Yallop zone A: easily visible to the naked eye (q > +0.216)",
@@ -200,7 +200,6 @@ def _name_months(chain: list[HMonth]) -> tuple[list[HMonth], dict]:
     of the sequence. Returns (named months, statistics of start differences)."""
     from ummalqura_calendar import UmmAlQuraCalendar
     uq = UmmAlQuraCalendar("auto")
-    uq_starts = uq._starts
     # offset: chain month i <-> Umm al-Qura month i + k, from the first chain month that matches
     k = None
     for i, m in enumerate(chain):

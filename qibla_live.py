@@ -18,6 +18,7 @@ Nothing leaves the browser: the readings are used only to turn the drawing.
 from __future__ import annotations
 
 import html
+import logging
 from datetime import datetime, timezone
 
 import streamlit as st
@@ -29,6 +30,8 @@ try:   # World Magnetic Model (NOAA/BGS, public domain) through pygeomag (MIT)
     from pygeomag import GeoMag
     _GM = GeoMag(coefficients_file="wmm/WMM_2025.COF")
 except Exception:   # pragma: no cover - the compass still works, only uncorrected for declination
+    logging.getLogger("skytaqwim.compass").warning("magnetic declination unavailable: the compass is not "
+                                                   "corrected for it", exc_info=True)
     _GM = None
 
 
@@ -41,7 +44,8 @@ def declination(lat: float, lon: float, when: datetime | None = None) -> float |
     try:
         return float(_GM.calculate(glat=float(lat), glon=float(lon), alt=0, time=year,
                                    allow_date_outside_lifespan=True).d)
-    except Exception:
+    except Exception:  # noqa: BLE001 - one place without a declination still gets the uncorrected compass
+        logging.getLogger("skytaqwim.compass").debug("declination failed for %s, %s", lat, lon, exc_info=True)
         return None
 
 

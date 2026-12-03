@@ -35,7 +35,6 @@ from datetime import date, timedelta
 from functools import lru_cache
 
 import crescent_data as cdat
-import sky_engine as se
 from hijri_core import MONTHS, HMonth, LunarCalendar
 
 SOURCES = {

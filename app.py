@@ -2,9 +2,10 @@
 
 Run:  streamlit run app.py
 """
+import logging
 import os
 import sys
-from datetime import date, datetime
+from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -25,6 +26,7 @@ import prayer_times as pt  # noqa: E402
 import sighting_calendar as sc  # noqa: E402
 import solar_hijri_calendar as shc  # noqa: E402
 import tabular_calendar as tc  # noqa: E402
+import sky_engine  # noqa: E402
 import theme  # noqa: E402
 import ummalqura_calendar as uq  # noqa: E402
 import unified_hijri_calendar as uh  # noqa: E402
@@ -89,10 +91,19 @@ def _idx(key, options, default):
 
 # ---------------------------------------------------------------------------------------------- where the user is
 def _browser_tz():
+    """The browser's time zone, if it is one this computer knows (the browser can send any text)."""
     try:
-        return st.context.timezone
-    except Exception:
+        tz = st.context.timezone
+    except Exception:  # noqa: BLE001 - optional browser detail; None makes the app use the place's own zone
+        logging.getLogger("skytaqwim.app").debug("browser time zone not available", exc_info=True)
         return None
+    if not isinstance(tz, str) or not tz or len(tz) > 64:
+        return None
+    try:
+        ZoneInfo(tz)
+    except (KeyError, ValueError, OSError):  # not a zone this computer knows (ZoneInfoNotFoundError is a KeyError)
+        return None
+    return tz
 
 
 if "place" not in st.session_state:
@@ -256,7 +267,13 @@ if sp is None:
     s_cal = sighting_cal(None, None, None, "Mecca", crit, None)
 else:
     span = cv.local_span(today)
-    s_cal = sighting_cal(round(sp["lat"], 2), round(sp["lon"], 2), sp["tz"], sp.get("name", ""), crit, span)
+    try:
+        s_cal = sighting_cal(round(sp["lat"], 2), round(sp["lon"], 2), sp["tz"], sp.get("name", ""), crit, span)
+    except sky_engine.EphemerisMissing:   # hosted copy whose first download of de440s.bsp failed
+        st.warning("Crescent predictions for your own place need the NASA JPL astronomy file de440s.bsp, which is "
+                   "not available. The sighting calendar uses the shipped table for Mecca until it can be loaded.")
+        sp, sp_name = None, "Mecca"
+        s_cal = sighting_cal(None, None, None, "Mecca", crit, None)
 views = {
     cv.UMMALQURA: cv.View(cv.UMMALQURA, ummalqura_cal(uq_src), branch, opts, uq.SOURCES[uq_src]),
     cv.SIGHTING: cv.View(cv.SIGHTING, s_cal, branch, opts, f"from {sp_name}, {sc.CRITERIA_SHORT[crit]}"),
@@ -273,7 +290,11 @@ ctx = {
     "sighting_place": sp, "sighting_place_name": sp_name, "opts": opts,
 }
 
-PAGES[page][1](ctx)
+try:
+    PAGES[page][1](ctx)
+except sky_engine.EphemerisMissing as _exc:   # hosted copy whose first download of de440s.bsp failed
+    st.warning(f"This page needs the NASA JPL astronomy file de440s.bsp, which is not available: {_exc} "
+               "The page will work once the file can be downloaded or is put into the 'ephem' folder.")
 
 st.html("<div class='tq-frieze' role='presentation' style='margin-top:1.2rem'></div>"
         "<div class='tq-muted' style='font-size:.8rem'>Astronomy: NASA JPL DE440s via Skyfield. The sighting "

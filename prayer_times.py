@@ -28,6 +28,7 @@ Speed: one month for one place takes about 0.1-0.2 s.
 """
 from __future__ import annotations
 
+import logging
 import math
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -155,7 +156,8 @@ def _ramadan_days(days) -> set:
     out = set()
     try:
         off = uq._official()
-    except Exception:
+    except Exception:  # noqa: BLE001 - without the official table Ramadan falls back to the tabular calendar
+        logging.getLogger("skytaqwim.prayer").warning("Umm al-Qura table unavailable", exc_info=True)
         off = {}
     tab = None
     for d in days:
@@ -191,7 +193,14 @@ def times_for_days(lat: float, lon: float, tz: str, days: list[date], method: st
     if not days:
         return []
     ts, *_ = se.bodies()
-    all_days = days + [days[-1] + timedelta(days=1)]          # next sunrise/fajr for midnight
+    # every day and the day after it (its sunrise and fajr give midnight and the night portions). The days need not
+    # be consecutive (finding SB-032: the next list element used to stand in for "tomorrow"); for a consecutive
+    # range this is days + [last day + 1], as before.
+    pos, all_days = {}, []
+    for d in days + [d + timedelta(days=1) for d in days]:
+        if d not in pos:
+            pos[d] = len(all_days)
+            all_days.append(d)
     # first guess of transit: 12:00 local mean solar time
     guess = []
     for d in all_days:
@@ -222,7 +231,8 @@ def times_for_days(lat: float, lon: float, tz: str, days: list[date], method: st
     ramadan_dates = ramadan_dates or set()
     offsets = m.get("offsets", {}) if apply_offsets else {}
     out = []
-    for i, d in enumerate(days):
+    for d in days:
+        i, nxt = pos[d], pos[d + timedelta(days=1)]
         r = {k: res[k][i] if k in res else np.nan for k in ("fajr", "sunrise", "dhuhr", "asr", "sunset")}
         r["maghrib"] = res["maghrib"][i] if "maghrib" in res else r["sunset"]
         if "isha" in res:
@@ -230,7 +240,7 @@ def times_for_days(lat: float, lon: float, tz: str, days: list[date], method: st
         else:
             mins = m["isha_min_ramadan"] if (d in ramadan_dates and "isha_min_ramadan" in m) else m["isha_min"]
             r["isha"] = r["maghrib"] + mins / 1440.0
-        next_sunrise, next_fajr = res["sunrise"][i + 1], res["fajr"][i + 1]
+        next_sunrise, next_fajr = res["sunrise"][nxt], res["fajr"][nxt]
         # high-latitude limits (PrayTimes.org)
         if high_lat != "none" and np.isfinite(r["sunrise"]) and np.isfinite(r["sunset"]):
             night = (next_sunrise if np.isfinite(next_sunrise) else r["sunrise"] + 1) - r["sunset"]

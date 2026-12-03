@@ -255,7 +255,7 @@ def samarra_bevel_svg(size=80, face=GOLD, shade=GOLD_DEEP, line=NIGHT) -> str:
     The bevel is shown by a darker copy set slightly down and right of each face."""
     out = []
     lancet = "M50,8 C58,30 58,62 50,92 C42,62 42,30 50,8 Z"
-    for d, col in ((f"translate(1.8 2.4)", shade), ("", face)):
+    for d, col in (("translate(1.8 2.4)", shade), ("", face)):
         g = f"<g transform='{d}'>" if d else "<g>"
         out.append(g + f"<path d='{_trumpet(1)}' fill='{col}'/><path d='{_trumpet(-1)}' fill='{col}'/>"
                    f"<path d='{lancet}' fill='{col}'/></g>")

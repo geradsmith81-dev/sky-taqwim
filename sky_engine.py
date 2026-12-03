@@ -16,12 +16,12 @@ ephem/, it is used instead.
 """
 from __future__ import annotations
 
-import math
 import os
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 import numpy as np
+import pandas as pd
 from skyfield import almanac
 from skyfield.api import Loader, wgs84
 
@@ -224,7 +224,7 @@ ODEH_TEXT = {"A": "visible to the naked eye", "B": "visible with optical aid; ma
 
 
 def crescent_table(start: date, end: date, place: dict | None = None, days_before: int = 1,
-                   days_after: int = 3) -> "pandas.DataFrame":
+                   days_after: int = 3) -> pd.DataFrame:
     """Crescent parameters on each evening from `days_before` before to `days_after` after every
     new moon between start and end, for `place` (a dict with lat, lon, tz; default Mecca).
     The horizon is the sea-level horizon (elevation 0), as Yallop and Odeh assume.
@@ -233,7 +233,6 @@ def crescent_table(start: date, end: date, place: dict | None = None, days_befor
     conj_utc, evening (local civil date of the sunset), sunset_utc, moonset_utc, lag_min,
     best_utc, age_h (at best time), moon_alt_sunset, arcl, arcv, daz, w (Yallop, arcmin), q,
     yallop, arcl_topo, arcv_topo, w_topo, v (Odeh), odeh."""
-    import pandas as pd
     from zoneinfo import ZoneInfo
     ts, eph, earth, sun, moon = bodies()
     place = place or MECCA

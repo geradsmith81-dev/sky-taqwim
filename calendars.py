@@ -18,9 +18,7 @@ import extra_calendars as xc
 import hijri_core as hcore
 import holidays as hol
 import sighting_calendar as sc
-import solar_hijri_calendar as shc
-import tabular_calendar as tc
-import ummalqura_calendar as uq
+from sharedcore import ics
 
 UMMALQURA, SIGHTING, UNIFIED, TABULAR = "ummalqura", "sighting", "unified", "tabular"
 SOLAR, AHMADI, JULIAN = "solar", "ahmadi", "julian"
@@ -187,11 +185,8 @@ def local_span(today: date, years: int = 6) -> tuple[date, date]:
 # ---------------------------------------------------------------------------------------------- export
 def to_ics(holidays: list, calname: str) -> str:
     """All-day iCalendar events (the Islamic day starts the evening before; noted in each event)."""
-    def esc(s: str) -> str:
-        return s.replace("\\", "\\\\").replace(";", r"\;").replace(",", r"\,").replace("\n", r"\n")
-
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sky Taqwim//Islamic calendar//EN",
-             "CALSCALE:GREGORIAN", f"X-WR-CALNAME:{esc(calname)}"]
+             "CALSCALE:GREGORIAN", ics.text_prop("X-WR-CALNAME", calname)]
     stamp = date.today().strftime("%Y%m%dT000000Z")
     for h in holidays:
         slug = "".join(c for c in h.name.lower() if c.isalnum())[:40]
@@ -205,8 +200,8 @@ def to_ics(holidays: list, calname: str) -> str:
                   f"DTSTAMP:{stamp}",
                   f"DTSTART;VALUE=DATE:{h.date:%Y%m%d}",
                   f"DTEND;VALUE=DATE:{(h.date + timedelta(days=1)):%Y%m%d}",
-                  f"SUMMARY:{esc(h.name)}",
-                  f"DESCRIPTION:{esc(desc)}",
+                  ics.text_prop("SUMMARY", h.name),
+                  ics.text_prop("DESCRIPTION", desc),
                   "TRANSP:TRANSPARENT", "END:VEVENT"]
     lines.append("END:VCALENDAR")
-    return "\r\n".join(lines) + "\r\n"
+    return ics.serialize(lines)          # escaped TEXT values, lines folded to 75 octets (finding DUP-15)

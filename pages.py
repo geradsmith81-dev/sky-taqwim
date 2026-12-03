@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import logging
 import os
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -28,6 +29,7 @@ import theme  # noqa: E402
 from arabic_names import bi  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+log = logging.getLogger("skytaqwim.pages")
 WEEK = an.GRID_WEEK                       # Saturday first
 WEEK_START = an.GRID_WEEK_START           # date.weekday() of Saturday
 FRIDAY = an.FRIDAY
@@ -74,6 +76,7 @@ def sky_ok() -> bool:
         se.load()
         return True
     except Exception as exc:
+        log.warning("de440s.bsp could not be loaded", exc_info=True)
         st.warning(f"Prayer times and the Moon need the JPL file de440s.bsp, which could not be loaded: {exc}. "
                    "The tabular calendar still works.")
         return False
@@ -135,7 +138,8 @@ def crescent_rows(lat, lon, tz, name, start: date, end: date) -> list[dict]:
 def visible(row, crit) -> bool:
     try:
         return bool(sc.visible(row, crit))
-    except Exception:
+    except Exception:  # noqa: BLE001 - an evening the criterion cannot judge counts as "not visible"
+        log.debug("visibility test failed for %s", crit, exc_info=True)
         return False
 
 
@@ -275,7 +279,8 @@ def _moon_card(ctx, now, tz):
             e = fut[0].astimezone(ZoneInfo(cal.place["tz"])).date() + timedelta(days=k)
             try:
                 info = cal.evening_info(e)
-            except Exception:
+            except Exception:  # noqa: BLE001 - an evening outside the sky data simply has no prediction
+                log.debug("no crescent data for the evening of %s", e, exc_info=True)
                 info = None
             if info and visible(info, ctx["crit"]):
                 body += (f"<div class='tq-obs'>First crescent predicted {esc(sview.detail)} on the evening of "
@@ -422,7 +427,8 @@ def _month_began(ctx, view, m):
             e = m.start - timedelta(days=k)
             try:
                 info = view.cal.evening_info(e)
-            except Exception:
+            except Exception:  # noqa: BLE001 - an evening outside the sky data simply has no prediction
+                log.debug("no crescent data for the evening of %s", e, exc_info=True)
                 info = None
             if info is None:
                 continue
@@ -482,7 +488,7 @@ def _month_began(ctx, view, m):
 # Year
 # ----------------------------------------------------------------------------------------------
 def render_year(ctx):
-    view, place = ctx["view"], ctx["place"]
+    view = ctx["view"]
     y = year_picker(view, ctx, "year_y")
     range_note(view)
     all_h = view.holidays_for_year(y)
@@ -827,7 +833,6 @@ def render_traditions(ctx):
                     else "Urs, shrine festivals and more commemorations")
                  + "</b> under Holy days puts the dated ones in the calendar.</div>"
                  + f"<div class='tq-obs-grid'>{cells}</div>"))
-    groups = {g for g, _ in sects.GROUPS}
     byc = sects.by_calendar()
     phone = device.phone()
     n = 0
@@ -892,5 +897,6 @@ def render_about(ctx):
         lo, hi = se.ephemeris_range()
         _, _, name = se.load()
         st.caption(f"Ephemeris in use: {name}, valid {lo:%d %b %Y} – {hi:%d %b %Y}.")
-    except Exception:
+    except Exception:  # noqa: BLE001 - the About page still shows; the ephemeris problem is logged
+        log.warning("ephemeris not loaded", exc_info=True)
         st.caption("Ephemeris not loaded.")

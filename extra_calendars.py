@@ -17,9 +17,9 @@ Two solar calendars kept by particular communities, and their fixed days.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
-from hijri_core import HDate, HMonth, LunarCalendar
+from hijri_core import HMonth, LunarCalendar
 
 FIRST, LAST = date(1850, 1, 1), date(2149, 12, 31)
 
